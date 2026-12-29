@@ -69,6 +69,21 @@ func askedOutput(p provider.Provider, model string) int {
 // Anthropic's API for a model whose limit isn't known.
 const defaultMaxTokens = 16384
 
+// withAnthropicMaxTokens is body, on Anthropic's Messages API, carrying a
+// positive max_tokens when the client named none (or a non-positive one):
+// the model's own limit (askedOutput), else defaultMaxTokens (#1792, #8937).
+// A positive limit the client named goes as it came.
+func withAnthropicMaxTokens(p provider.Provider, model string, body []byte) []byte {
+	if bodyOutput(provider.Anthropic, body) > 0 {
+		return body
+	}
+	n := askedOutput(p, model)
+	if n <= 0 {
+		n = defaultMaxTokens
+	}
+	return withFields(body, map[string]any{"max_tokens": n})
+}
+
 // DshDefaultOutput is the defaultMaxTokens magpie puts on a DeepSeek Harness
 // llm-pi-ai route when no model on it whose maxTokens is omitted lists a
 // larger reply limit, and the cap a DSH request to a model of unknown output

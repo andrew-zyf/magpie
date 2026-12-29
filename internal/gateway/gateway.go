@@ -9452,6 +9452,9 @@ func (s *Server) attempt(w http.ResponseWriter, r *http.Request, from provider.P
 		if from == provider.Responses && !keep {
 			body = customCallsAsFunctions(p, model, body)
 		}
+		if from == provider.Anthropic {
+			body = withAnthropicMaxTokens(p, model, body)
+		}
 		status, msg, done := s.passthrough(w, r, p, from, model, body, &call.Usage)
 		if done {
 			return status, msg
